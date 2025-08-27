@@ -1,0 +1,22 @@
+#despliegue de cluster de shd
+kind create cluster --config kind-config-shd.yaml
+#instalacion de plugin de nginx para utilizar ingress
+kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/main/deploy/static/provider/kind/deploy.yaml
+#instalacion de argocd
+skaffold run
+#despliegue de cluster de dev
+kind create cluster --config kind-config-dev.yaml
+#configuracion de service account
+kaf argocd-service-account-dev.yaml -n kube-system
+#conexion entre los control-planes de los clusters
+docker network create kind-multicluster
+docker network connect kind-multicluster workshop-cluster-dev-control-plane
+docker network connect kind-multicluster workshop-cluster-shd-control-plane
+#generacion de kubeconfig para agregar cluster de dev a argocd
+./patch-kubeconfig.sh
+#cambiamos de contexto al cluster de shd
+kubectl config use-context kind-workshop-cluster-shd
+#cargamos la kubeconfig del cluster de dev en un secret 
+kubectl -n argocd create secret generic cluster-b-kubeconfig --from-file=kubeconfig=kubeconfig-workshop-cluster-dev-proxy.yaml
+#ejecutamos el comando para agregar el cluster 
+kaf cluster-add-job.yaml -n argocd

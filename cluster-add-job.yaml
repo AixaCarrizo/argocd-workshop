@@ -1,0 +1,37 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: argocd-cluster-add
+  namespace: argocd
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      containers:
+        - name: argocd-cli
+          image: argoproj/argocd:latest
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              curl https://workshop-cluster-dev-control-plane:6443
+              argocd login argocd-server.argocd.svc.cluster.local:443 \
+                --username admin \
+                --password $ARGOCD_ADMIN_PASSWORD \
+                --insecure --plaintext && \
+              argocd cluster add kind-workshop-cluster-dev --name test-dev \
+                --kubeconfig /kubeconfig/kubeconfig \
+                --yes
+          env:
+            - name: ARGOCD_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: argocd-initial-admin-secret
+                  key: password
+          volumeMounts:
+            - name: kubeconfig-volume
+              mountPath: /kubeconfig
+      restartPolicy: Never
+      volumes:
+        - name: kubeconfig-volume
+          secret:
+            secretName: cluster-b-kubeconfig

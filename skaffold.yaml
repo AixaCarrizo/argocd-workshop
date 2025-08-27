@@ -1,0 +1,14 @@
+apiVersion: skaffold/v4beta3
+kind: Config
+metadata:
+  name: argocd-helm
+deploy:
+  helm:
+    releases:
+      - name: argocd
+        remoteChart: argo/argo-cd
+        version: 8.2.5
+        namespace: argocd
+        createNamespace: true
+        valuesFiles:
+          - argocd-values.yaml
